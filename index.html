@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALEXANDRIA — Repositório de Entregas & Manuais | Empresa JR ADM UFBA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Figtree', 'sans-serif'],
+            heading: ['Poppins', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#111322',
+            surface: '#181b34',
+            surfaceHover: '#1f2342',
+            borderSubtle: '#292f4c',
+            primary: '#0073ea',
+            primaryHover: '#0060b9',
+            muted: '#9699a6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #111322;
+      color: #f5f6f8;
+      font-family: 'Figtree', sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #111322; }
+    ::-webkit-scrollbar-thumb { background: #292f4c; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b436b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-primary selection:text-white">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-borderSubtle bg-canvas/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary/15 text-primary border border-primary/30 font-heading font-bold text-sm">
+            A
+          </span>
+          <h1 class="font-heading text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Repositório Alexandria
+          </h1>
+        </div>
+        <p class="text-xs sm:text-sm text-muted mt-0.5">
+          Acervo de Entregas de Excelência (IQC &gt; 9,5) &amp; Manuais — Empresa JR ADM UFBA
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 self-start sm:self-auto">
+        <span id="last-updated" class="text-xs text-muted hidden md:inline"></span>
+        <button
+          id="refresh-btn"
+          onclick="loadData(true)"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-surface hover:bg-surfaceHover text-gray-200 border border-borderSubtle transition-colors cursor-pointer"
+        >
+          <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Atualizar acervo
+        </button>
+      </div>
+    </div>
+
+    <!-- Group Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav id="group-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-borderSubtle/60 pt-2">
+        <!-- Populated dynamically -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Toolbar / Filters -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Buscar por cliente, título da entrega ou etapa..."
+          oninput="renderCards()"
+          class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-surface border border-borderSubtle text-sm text-white placeholder-muted focus:outline-none focus:border-primary transition-colors"
+        />
+      </div>
+
+      <div class="sm:w-72">
+        <select
+          id="stage-filter"
+          onchange="renderCards()"
+          class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-primary transition-colors cursor-pointer"
+        >
+          <option value="">Todas as etapas</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    <div id="error-box" class="hidden mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-200 text-sm"></div>
+
+    <!-- Skeleton Grid -->
+    <div id="skeleton-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Populated on load -->
+    </div>
+
+    <!-- Cards Grid -->
+    <div id="cards-grid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden py-16 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface border border-borderSubtle text-muted mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-medium text-white">Nenhuma entrega encontrada</h3>
+      <p class="text-sm text-muted mt-1">Tente limpar a busca ou selecionar outra aba de área.</p>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://jkuhjbezyntojeclnibu.supabase.co/functions/v1/alexandria-feed';
+    const SUPABASE_ANON_KEY = 'sb_publishable_1X7Tou6jtp2A4XvVTh58HA_1kHViuEu';
+
+    let allGroups = [];
+    let activeGroupId = 'ALL';
+
+    function getInitials(text) {
+      const clean = String(text || '').replace(/\[[^\]]*\]/g, '').trim() || String(text || '');
+      return clean
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0]?.toUpperCase())
+        .join('') || 'AL';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function renderSkeletons() {
+      const grid = document.getElementById('skeleton-grid');
+      grid.innerHTML = Array.from({ length: 6 }).map(() => `
+        <div class="rounded-lg border border-borderSubtle bg-surface overflow-hidden animate-pulse">
+          <div class="aspect-video bg-canvas/80"></div>
+          <div class="p-4 space-y-3">
+            <div class="h-4 bg-borderSubtle rounded w-3/4"></div>
+            <div class="h-3 bg-borderSubtle/60 rounded w-1/2"></div>
+            <div class="pt-2 space-y-2">
+              <div class="h-3 bg-borderSubtle/50 rounded w-2/3"></div>
+              <div class="h-3 bg-borderSubtle/50 rounded w-1/2"></div>
+            </div>
+            <div class="pt-2">
+              <div class="h-9 bg-borderSubtle rounded w-full"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById('group-tabs');
+      const totalItems = allGroups.reduce((acc, g) => acc + (g.items?.length || 0), 0);
+
+      const tabs = [
+        { id: 'ALL', title: 'Todos', count: totalItems },
+        ...allGroups.map(g => ({
+          id: g.id,
+          title: g.title,
+          count: g.items?.length || 0
+        }))
+      ];
+
+      nav.innerHTML = tabs.map(tab => {
+        const isActive = tab.id === activeGroupId;
+        return `
+          <button
+            onclick="selectGroup('${escapeHtml(tab.id)}')"
+            class="flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+              isActive
+                ? 'border-primary text-white'
+                : 'border-transparent text-muted hover:text-gray-200 hover:border-borderSubtle'
+            }"
+          >
+            <span>${escapeHtml(tab.title)}</span>
+            <span class="px-1.5 py-0.5 text-[11px] rounded-full ${
+              isActive ? 'bg-primary/20 text-primary' : 'bg-surface text-muted'
+            }">
+              ${tab.count}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function populateStageFilter(items) {
+      const select = document.getElementById('stage-filter');
+      const currentVal = select.value;
+      const stages = [...new Set(items.map(i => i.tipoEtapa).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      select.innerHTML = `<option value="">Todas as etapas (${stages.length})</option>` +
+        stages.map(s => `<option value="${escapeHtml(s)}" ${s === currentVal ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+    }
+
+    function selectGroup(groupId) {
+      activeGroupId = groupId;
+      document.getElementById('stage-filter').value = '';
+      renderTabs();
+      const groupItems = getGroupItems();
+      populateStageFilter(groupItems);
+      renderCards();
+    }
+
+    function getGroupItems() {
+      if (activeGroupId === 'ALL') {
+        return allGroups.flatMap(g => g.items || []);
+      }
+      const found = allGroups.find(g => g.id === activeGroupId);
+      return found ? (found.items || []) : [];
+    }
+
+    function renderPeopleList(people, showFullName) {
+      if (!people || people.length === 0) {
+        return `<span class="text-xs text-muted">Não definido</span>`;
+      }
+      return `
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${people.map(p => {
+            const displayName = showFullName ? p.name : (p.name || '').split(' ')[0];
+            const avatar = p.photo_thumb
+              ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle" />`
+              : `<span class="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold inline-flex items-center justify-center border border-primary/30">${escapeHtml(getInitials(p.name))}</span>`;
+            return `
+              <span class="inline-flex items-center gap-1.5 bg-canvas/70 border border-borderSubtle/80 rounded-full pl-0.5 pr-2 py-0.5 text-xs text-gray-200" title="${escapeHtml(p.name)}">
+                ${avatar}
+                <span>${escapeHtml(displayName)}</span>
+              </span>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderCards() {
+      const search = document.getElementById('search-input').value.trim().toLowerCase();
+      const stage = document.getElementById('stage-filter').value;
+      const grid = document.getElementById('cards-grid');
+      const empty = document.getElementById('empty-state');
+
+      let items = getGroupItems();
+
+      if (stage) {
+        items = items.filter(i => i.tipoEtapa === stage);
+      }
+
+      if (search) {
+        items = items.filter(i =>
+          (i.name || '').toLowerCase().includes(search) ||
+          (i.tipoEtapa || '').toLowerCase().includes(search) ||
+          (i.observacoes || '').toLowerCase().includes(search) ||
+          (i.groupTitle || '').toLowerCase().includes(search)
+        );
+      }
+
+      if (items.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      grid.innerHTML = items.map(item => {
+        const href = item.deliveryUrl || item.attachmentUrl || '';
+        const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? 'Abrir Arquivo' : 'Link pendente');
+        const isPrimaryBtn = Boolean(item.deliveryUrl);
+
+        const coverHtml = item.coverUrl
+          ? `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />`
+          : `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#1b203d] to-[#111322] px-4 text-center">
+               <span class="font-heading text-3xl font-light tracking-widest text-white/80">${escapeHtml(getInitials(item.name))}</span>
+               <span class="text-[11px] uppercase tracking-wider text-muted">${escapeHtml(item.groupTitle)}</span>
+             </div>`;
+
+        const tagBadge = item.tipoEtapa
+          ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-canvas/90 text-white border border-borderSubtle backdrop-blur-sm shadow-sm">
+               ${escapeHtml(item.tipoEtapa)}
+             </span>`
+          : '';
+
+        const actionBtn = href
+          ? `<a
+               href="${escapeHtml(href)}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium transition-colors ${
+                 isPrimaryBtn
+                   ? 'bg-primary hover:bg-primaryHover text-white'
+                   : 'bg-surfaceHover hover:bg-borderSubtle text-gray-100 border border-borderSubtle'
+               }"
+             >
+               <span>${btnLabel}</span>
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H7M17 7v10" />
+               </svg>
+             </a>`
+          : `<button disabled class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-canvas/50 text-muted border border-borderSubtle/60 cursor-not-allowed">
+               <span>Link pendente</span>
+             </button>`;
+
+        return `
+          <article class="group flex flex-col overflow-hidden rounded-lg border border-borderSubtle bg-surface hover:border-primary/50 transition-all duration-200 shadow-sm">
+            <div class="relative aspect-video w-full overflow-hidden border-b border-borderSubtle bg-canvas">
+              ${coverHtml}
+              ${tagBadge}
+            </div>
+
+            <div class="flex-1 p-4 flex flex-col justify-between gap-4">
+              <div>
+                <h2 class="text-sm sm:text-[15px] font-semibold text-white leading-snug line-clamp-2" title="${escapeHtml(item.name)}">
+                  ${escapeHtml(item.name)}
+                </h2>
+                ${item.observacoes ? `<p class="text-xs text-muted mt-1.5 line-clamp-2">${escapeHtml(item.observacoes)}</p>` : ''}
+              </div>
+
+              <div class="space-y-2.5 pt-2 border-t border-borderSubtle/60">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-xs text-muted shrink-0 pt-0.5">Consultoria</span>
+                  <div class="flex justify-end">${renderPeopleList(item.consultores, false)}</div>
+                </div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-xs text-muted shrink-0 pt-0.5">Gerente</span>
+                  <div class="flex justify-end">${renderPeopleList(item.gerentes, true)}</div>
+                </div>
+              </div>
+
+              <div class="pt-1">
+                ${actionBtn}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadData(isManual = false) {
+      const skeleton = document.getElementById('skeleton-grid');
+      const grid = document.getElementById('cards-grid');
+      const empty = document.getElementById('empty-state');
+      const errorBox = document.getElementById('error-box');
+      const refreshIcon = document.getElementById('refresh-icon');
+
+      errorBox.classList.add('hidden');
+      if (isManual) refreshIcon.classList.add('animate-spin');
+
+      if (allGroups.length === 0) {
+        renderSkeletons();
+        skeleton.classList.remove('hidden');
+        grid.classList.add('hidden');
+        empty.classList.add('hidden');
+      }
+
+      try {
+        const res = await fetch(SUPABASE_URL, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'apikey': SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `Erro HTTP ${res.status}`);
+        }
+
+        allGroups = data.groups || [];
+        renderTabs();
+        populateStageFilter(getGroupItems());
+        renderCards();
+
+        const now = new Date();
+        document.getElementById('last-updated').textContent =
+          `Atualizado às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        errorBox.textContent = `Não foi possível carregar o acervo do Alexandria: ${err.message}`;
+        errorBox.classList.remove('hidden');
+      } finally {
+        skeleton.classList.add('hidden');
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
