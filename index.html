@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ALEXANDRIA — Repositório de Entregas | Empresa JR ADM UFBA</title>
+  <title>ALEXANDRIA — Repositório de Entregas | Empresa JR ADM UFBA</title>
   <link rel="shortcut icon" href="https://yepjuliet.github.io/alexandria-vitrine/favicon.png?v=3" type="image/png" />
   <link rel="icon" href="https://yepjuliet.github.io/alexandria-vitrine/favicon.png?v=3" type="image/png" />
   <link rel="apple-touch-icon" href="https://yepjuliet.github.io/alexandria-vitrine/favicon.png?v=3" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -27,6 +27,8 @@
             borderSubtle: '#26262b',
             primary: '#0073ea',
             primaryHover: '#0060b9',
+            ejBlue: '#061844',
+            ejGold: '#F5B81C',
             muted: '#9ca3af',
           }
         }
@@ -39,11 +41,24 @@
       color: #f5f6f8;
       font-family: 'Figtree', sans-serif;
     }
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #000000; }
     ::-webkit-scrollbar-thumb { background: #26262b; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    /* Capa Institucional Automática (Paleta Empresa JR ADM UFBA) */
+    .ej-auto-cover {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(16, 56, 145, 0.55) 0%, transparent 50%),
+        radial-gradient(circle at 15% 85%, rgba(245, 184, 28, 0.14) 0%, transparent 45%),
+        linear-gradient(145deg, #071b4b 0%, #04102e 55%, #020818 100%);
+    }
+    .ej-grid-lines {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-primary selection:text-white">
@@ -86,7 +101,6 @@
     <!-- Group Tabs -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <nav id="group-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-borderSubtle/80 pt-2">
-        <!-- Populated dynamically -->
       </nav>
     </div>
   </header>
@@ -123,14 +137,10 @@
     <div id="error-box" class="hidden mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-200 text-sm"></div>
 
     <!-- Skeleton Grid -->
-    <div id="skeleton-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <!-- Populated on load -->
-    </div>
+    <div id="skeleton-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
     <!-- Cards Grid -->
-    <div id="cards-grid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <!-- Populated dynamically -->
-    </div>
+    <div id="cards-grid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
     <!-- Empty State -->
     <div id="empty-state" class="hidden py-16 text-center">
@@ -168,6 +178,15 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+    }
+
+    // Extrai o nome do projeto de títulos no formato "[Cliente] Etapa" ou usa o próprio título
+    function parseProjectAndStage(item) {
+      const rawName = String(item.name || '').trim();
+      const bracketMatch = rawName.match(/^\[([^\]]+)\]\s*(.*)$/);
+      const projectName = bracketMatch ? bracketMatch[1].trim() : rawName;
+      const stageName = (item.tipoEtapa || (bracketMatch && bracketMatch[2]) || rawName).trim();
+      return { projectName, stageName };
     }
 
     function renderSkeletons() {
@@ -307,15 +326,48 @@
         const href = item.deliveryUrl || item.attachmentUrl || '';
         const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? 'Abrir Arquivo' : 'Link pendente');
         const isPrimaryBtn = Boolean(item.deliveryUrl);
+        const { projectName, stageName } = parseProjectAndStage(item);
 
         const coverHtml = item.coverUrl
           ? `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />`
-          : `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-zinc-900 to-black px-4 text-center">
-               <span class="font-heading text-3xl font-light tracking-widest text-white/80">${escapeHtml(getInitials(item.name))}</span>
-               <span class="text-[11px] uppercase tracking-wider text-muted">${escapeHtml(item.groupTitle)}</span>
+          : `<div class="ej-auto-cover relative w-full h-full flex flex-col items-center justify-between px-4 py-3 text-center select-none overflow-hidden group-hover:scale-[1.02] transition-transform duration-300">
+               <div class="ej-grid-lines absolute inset-0 pointer-events-none"></div>
+               <!-- Ondas decorativas sutis em azul e dourado -->
+               <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 400 225" preserveAspectRatio="none">
+                 <path d="M-20,190 Q80,140 160,185 T340,175 L420,180" fill="none" stroke="#F5B81C" stroke-width="1.2" />
+                 <path d="M-20,202 Q90,155 175,195 T360,188 L420,192" fill="none" stroke="#38BDF8" stroke-width="1" />
+                 <path d="M220,-10 Q290,55 350,35 T420,85" fill="none" stroke="#F5B81C" stroke-width="1.2" />
+                 <path d="M240,-10 Q305,65 365,45 T420,98" fill="none" stroke="#38BDF8" stroke-width="1" />
+               </svg>
+
+               <!-- Topo: Logo transparente da Empresa JR -->
+               <div class="relative z-10 flex flex-col items-center pt-0.5">
+                 <img src="./logo-ej.png" alt="Empresa JR" class="h-5 w-auto object-contain opacity-95" />
+                 <span class="text-[8px] font-heading font-semibold tracking-[0.16em] text-ejGold uppercase mt-1">
+                   Repositório Alexandria
+                 </span>
+               </div>
+
+               <!-- Centro: Etapa + Linha Dourada + Projeto -->
+               <div class="relative z-10 flex flex-col items-center justify-center my-auto px-2 max-w-full">
+                 <span class="font-heading text-sm sm:text-base font-extrabold uppercase tracking-tight text-white leading-tight line-clamp-2 drop-shadow">
+                   ${escapeHtml(stageName)}
+                 </span>
+                 <div class="w-24 h-[2.5px] rounded-full bg-ejGold my-1.5"></div>
+                 <span class="font-heading text-[11px] font-bold uppercase tracking-wider text-ejGold line-clamp-1">
+                   PROJETO ${escapeHtml(projectName)}
+                 </span>
+               </div>
+
+               <!-- Rodapé: Macroárea (sem nota do IQC) -->
+               <div class="relative z-10 pb-0.5">
+                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-black/50 border border-white/20 text-[9px] font-medium tracking-wider uppercase text-gray-200">
+                   Macroárea: ${escapeHtml(item.groupTitle || 'Excelência')}
+                 </span>
+               </div>
              </div>`;
 
-        const tagBadge = item.tipoEtapa
+        const tagBadge = (item.coverUrl && item.tipoEtapa)
           ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/90 text-white border border-borderSubtle backdrop-blur-sm shadow-sm">
                ${escapeHtml(item.tipoEtapa)}
              </span>`
