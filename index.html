@@ -40,11 +40,14 @@
       background-color: #000000;
       color: #f5f6f8;
       font-family: 'Figtree', sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #000000; }
     ::-webkit-scrollbar-thumb { background: #26262b; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Capa Institucional Automática (Paleta Empresa JR ADM UFBA) */
     .ej-auto-cover {
@@ -154,6 +157,68 @@
     </div>
   </main>
 
+  <!-- Modal Flutuante de Detalhes (Mobile + Desktop) -->
+  <div
+    id="detail-modal"
+    onclick="if (event.target === this) closeModal()"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-6 bg-black/80 backdrop-blur-sm transition-opacity"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative w-full sm:max-w-2xl max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-xl border border-borderSubtle bg-surface shadow-2xl overflow-hidden">
+      <!-- Botão Fechar (Área de toque >= 40px) -->
+      <button
+        type="button"
+        onclick="closeModal()"
+        aria-label="Fechar detalhes"
+        class="absolute top-3 right-3 z-20 inline-flex items-center justify-center w-10 h-10 rounded-full bg-black/85 hover:bg-black active:scale-95 text-gray-200 hover:text-white border border-borderSubtle transition-all cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Área Rolável (Capa + Informações) -->
+      <div class="overflow-y-auto flex-1 overscroll-contain">
+        <!-- Capa Ampliada -->
+        <div id="modal-cover" class="relative aspect-video w-full overflow-hidden border-b border-borderSubtle bg-black"></div>
+
+        <!-- Conteúdo Detalhado -->
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-5">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span id="modal-group" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-primary/15 text-primary border border-primary/30"></span>
+              <span id="modal-stage" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/80 text-gray-300 border border-borderSubtle"></span>
+            </div>
+            <h2 id="modal-title" class="font-heading text-base sm:text-xl font-bold text-white leading-snug"></h2>
+            <p id="modal-subtitle" class="text-xs text-muted mt-1"></p>
+          </div>
+
+          <!-- Destaque Completo -->
+          <div id="modal-destaque-box" class="hidden p-3.5 rounded-lg bg-black/60 border-l-2 border-ejGold">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-ejGold mb-1">Destaque da Gestão</span>
+            <p id="modal-destaque" class="text-xs sm:text-sm text-gray-200 italic leading-relaxed"></p>
+          </div>
+
+          <!-- Equipe -->
+          <div class="space-y-3 pt-3 border-t border-borderSubtle/80">
+            <div class="flex items-start gap-2.5 sm:gap-3">
+              <span class="text-xs text-muted w-20 sm:w-24 shrink-0 pt-1">Consultoria:</span>
+              <div id="modal-consultores" class="flex-1 min-w-0"></div>
+            </div>
+            <div class="flex items-start gap-2.5 sm:gap-3">
+              <span class="text-xs text-muted w-20 sm:w-24 shrink-0 pt-1">Gerente:</span>
+              <div id="modal-gerentes" class="flex-1 min-w-0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé Fixo de Ações (Sempre visível no Mobile) -->
+      <div id="modal-actions" class="p-4 sm:px-6 sm:py-4 border-t border-borderSubtle bg-surface/95 backdrop-blur-sm flex items-center gap-2.5 shrink-0"></div>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = 'https://jkuhjbezyntojeclnibu.supabase.co/functions/v1/alexandria-feed';
     const SUPABASE_ANON_KEY = 'sb_publishable_1X7Tou6jtp2A4XvVTh58HA_1kHViuEu';
@@ -187,6 +252,47 @@
       const stageName = (item.tipoEtapa || (bracketMatch && bracketMatch[2]) || rawName).trim();
       const cleanStageTitle = (bracketMatch && bracketMatch[2] ? bracketMatch[2] : rawName).trim();
       return { projectName, stageName, cleanStageTitle };
+    }
+
+    function buildCoverHtml(item, isModal = false) {
+      const { projectName, stageName } = parseProjectAndStage(item);
+      if (item.coverUrl) {
+        return `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover ${isModal ? '' : 'group-hover:scale-[1.02] transition-transform duration-300'}" />`;
+      }
+      return `
+        <div class="ej-auto-cover relative w-full h-full flex flex-col items-center justify-between px-4 py-3 text-center select-none overflow-hidden ${isModal ? '' : 'group-hover:scale-[1.02] transition-transform duration-300'}">
+          <div class="ej-grid-lines absolute inset-0 pointer-events-none"></div>
+          <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 400 225" preserveAspectRatio="none">
+            <path d="M-20,190 Q80,140 160,185 T340,175 L420,180" fill="none" stroke="#F5B81C" stroke-width="1.2" />
+            <path d="M-20,202 Q90,155 175,195 T360,188 L420,192" fill="none" stroke="#38BDF8" stroke-width="1" />
+            <path d="M220,-10 Q290,55 350,35 T420,85" fill="none" stroke="#F5B81C" stroke-width="1.2" />
+            <path d="M240,-10 Q305,65 365,45 T420,98" fill="none" stroke="#38BDF8" stroke-width="1" />
+          </svg>
+
+          <div class="relative z-10 flex flex-col items-center ${isModal ? 'pt-1 sm:pt-2' : 'pt-0.5'}">
+            <img src="./logo-ej.png" alt="Empresa JR" class="${isModal ? 'h-6 sm:h-7' : 'h-5'} w-auto object-contain opacity-95" />
+            <span class="${isModal ? 'text-[9px] sm:text-[10px]' : 'text-[8px]'} font-heading font-semibold tracking-[0.16em] text-ejGold uppercase mt-1">
+              Repositório Alexandria
+            </span>
+          </div>
+
+          <div class="relative z-10 flex flex-col items-center justify-center my-auto px-3 max-w-full">
+            <span class="font-heading ${isModal ? 'text-lg sm:text-2xl' : 'text-sm sm:text-base'} font-extrabold uppercase tracking-tight text-white leading-tight line-clamp-2 drop-shadow">
+              ${escapeHtml(stageName)}
+            </span>
+            <div class="${isModal ? 'w-28 sm:w-32 h-[3px] my-1.5 sm:my-2' : 'w-24 h-[2.5px] my-1.5'} rounded-full bg-ejGold"></div>
+            <span class="font-heading ${isModal ? 'text-xs sm:text-sm' : 'text-[11px]'} font-bold uppercase tracking-wider text-ejGold line-clamp-1">
+              PROJETO ${escapeHtml(projectName)}
+            </span>
+          </div>
+
+          <div class="relative z-10 ${isModal ? 'pb-1 sm:pb-2' : 'pb-0.5'}">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-black/50 border border-white/20 ${isModal ? 'text-[10px] sm:text-[11px]' : 'text-[9px]'} font-medium tracking-wider uppercase text-gray-200">
+              Macroárea: ${escapeHtml(item.groupTitle || 'Excelência')}
+            </span>
+          </div>
+        </div>
+      `;
     }
 
     function renderSkeletons() {
@@ -226,6 +332,7 @@
         const isActive = tab.id === activeGroupId;
         return `
           <button
+            type="button"
             onclick="selectGroup('${escapeHtml(tab.id)}')"
             class="flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
               isActive
@@ -292,6 +399,90 @@
       `;
     }
 
+    function openModal(itemId) {
+      const item = allGroups.flatMap(g => g.items || []).find(i => String(i.id) === String(itemId));
+      if (!item) return;
+
+      const { projectName, cleanStageTitle } = parseProjectAndStage(item);
+      const modalTitle = item.coverUrl ? item.name : cleanStageTitle;
+
+      document.getElementById('modal-cover').innerHTML = buildCoverHtml(item, true);
+      document.getElementById('modal-group').textContent = item.groupTitle || 'Excelência';
+
+      const stageBadge = document.getElementById('modal-stage');
+      if (item.tipoEtapa) {
+        stageBadge.textContent = item.tipoEtapa;
+        stageBadge.classList.remove('hidden');
+      } else {
+        stageBadge.classList.add('hidden');
+      }
+
+      document.getElementById('modal-title').textContent = modalTitle;
+      const subtitleEl = document.getElementById('modal-subtitle');
+      subtitleEl.textContent = projectName && projectName !== modalTitle ? `Projeto: ${projectName}` : '';
+
+      const destaqueBox = document.getElementById('modal-destaque-box');
+      if (item.destaque) {
+        document.getElementById('modal-destaque').textContent = `“${item.destaque}”`;
+        destaqueBox.classList.remove('hidden');
+      } else {
+        destaqueBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-consultores').innerHTML = renderPeopleList(item.consultores, true);
+      document.getElementById('modal-gerentes').innerHTML = renderPeopleList(item.gerentes, true);
+
+      const href = item.deliveryUrl || item.attachmentUrl || '';
+      const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? `Abrir ${item.attachmentName || 'Arquivo'}` : 'Link pendente');
+      const actionsEl = document.getElementById('modal-actions');
+
+      actionsEl.innerHTML = href
+        ? `<a
+             href="${escapeHtml(href)}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-primary hover:bg-primaryHover active:scale-[0.99] text-white transition-all"
+           >
+             <span>${escapeHtml(btnLabel)}</span>
+             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H7M17 7v10" />
+             </svg>
+           </a>
+           <button
+             type="button"
+             onclick="closeModal()"
+             class="min-h-[42px] px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-surfaceHover hover:bg-borderSubtle active:scale-[0.99] text-gray-200 border border-borderSubtle transition-all cursor-pointer"
+           >
+             Fechar
+           </button>`
+        : `<button disabled class="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-black/50 text-muted border border-borderSubtle/60 cursor-not-allowed">
+             Link pendente
+           </button>
+           <button
+             type="button"
+             onclick="closeModal()"
+             class="min-h-[42px] px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium bg-surfaceHover hover:bg-borderSubtle active:scale-[0.99] text-gray-200 border border-borderSubtle transition-all cursor-pointer"
+           >
+             Fechar
+           </button>`;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
     function renderCards() {
       const search = document.getElementById('search-input').value.trim().toLowerCase();
       const stage = document.getElementById('stage-filter').value;
@@ -326,43 +517,8 @@
         const href = item.deliveryUrl || item.attachmentUrl || '';
         const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? 'Abrir Arquivo' : 'Link pendente');
         const isPrimaryBtn = Boolean(item.deliveryUrl);
-        const { projectName, stageName, cleanStageTitle } = parseProjectAndStage(item);
+        const { cleanStageTitle } = parseProjectAndStage(item);
         const cardTitle = item.coverUrl ? item.name : cleanStageTitle;
-
-        const coverHtml = item.coverUrl
-          ? `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />`
-          : `<div class="ej-auto-cover relative w-full h-full flex flex-col items-center justify-between px-4 py-3 text-center select-none overflow-hidden group-hover:scale-[1.02] transition-transform duration-300">
-               <div class="ej-grid-lines absolute inset-0 pointer-events-none"></div>
-               <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 400 225" preserveAspectRatio="none">
-                 <path d="M-20,190 Q80,140 160,185 T340,175 L420,180" fill="none" stroke="#F5B81C" stroke-width="1.2" />
-                 <path d="M-20,202 Q90,155 175,195 T360,188 L420,192" fill="none" stroke="#38BDF8" stroke-width="1" />
-                 <path d="M220,-10 Q290,55 350,35 T420,85" fill="none" stroke="#F5B81C" stroke-width="1.2" />
-                 <path d="M240,-10 Q305,65 365,45 T420,98" fill="none" stroke="#38BDF8" stroke-width="1" />
-               </svg>
-
-               <div class="relative z-10 flex flex-col items-center pt-0.5">
-                 <img src="./logo-ej.png" alt="Empresa JR" class="h-5 w-auto object-contain opacity-95" />
-                 <span class="text-[8px] font-heading font-semibold tracking-[0.16em] text-ejGold uppercase mt-1">
-                   Repositório Alexandria
-                 </span>
-               </div>
-
-               <div class="relative z-10 flex flex-col items-center justify-center my-auto px-2 max-w-full">
-                 <span class="font-heading text-sm sm:text-base font-extrabold uppercase tracking-tight text-white leading-tight line-clamp-2 drop-shadow">
-                   ${escapeHtml(stageName)}
-                 </span>
-                 <div class="w-24 h-[2.5px] rounded-full bg-ejGold my-1.5"></div>
-                 <span class="font-heading text-[11px] font-bold uppercase tracking-wider text-ejGold line-clamp-1">
-                   PROJETO ${escapeHtml(projectName)}
-                 </span>
-               </div>
-
-               <div class="relative z-10 pb-0.5">
-                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-black/50 border border-white/20 text-[9px] font-medium tracking-wider uppercase text-gray-200">
-                   Macroárea: ${escapeHtml(item.groupTitle || 'Excelência')}
-                 </span>
-               </div>
-             </div>`;
 
         const tagBadge = (item.coverUrl && item.tipoEtapa)
           ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/90 text-white border border-borderSubtle backdrop-blur-sm shadow-sm">
@@ -381,7 +537,8 @@
                href="${escapeHtml(href)}"
                target="_blank"
                rel="noopener noreferrer"
-               class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium transition-colors ${
+               onclick="event.stopPropagation()"
+               class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium transition-colors ${
                  isPrimaryBtn
                    ? 'bg-primary hover:bg-primaryHover text-white'
                    : 'bg-surfaceHover hover:bg-borderSubtle text-gray-100 border border-borderSubtle'
@@ -392,20 +549,28 @@
                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H7M17 7v10" />
                </svg>
              </a>`
-          : `<button disabled class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-black/50 text-muted border border-borderSubtle/60 cursor-not-allowed">
+          : `<button
+               type="button"
+               disabled
+               onclick="event.stopPropagation()"
+               class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-black/50 text-muted border border-borderSubtle/60 cursor-not-allowed"
+             >
                <span>Link pendente</span>
              </button>`;
 
         return `
-          <article class="group flex flex-col overflow-hidden rounded-lg border border-borderSubtle bg-surface hover:border-primary/50 transition-all duration-200 shadow-sm">
+          <article
+            onclick="openModal('${escapeHtml(item.id)}')"
+            class="group flex flex-col overflow-hidden rounded-lg border border-borderSubtle bg-surface hover:border-primary/60 active:scale-[0.99] transition-all duration-200 shadow-sm cursor-pointer"
+          >
             <div class="relative aspect-video w-full overflow-hidden border-b border-borderSubtle bg-black">
-              ${coverHtml}
+              ${buildCoverHtml(item, false)}
               ${tagBadge}
             </div>
 
             <div class="flex-1 p-4 flex flex-col">
               <div class="h-[62px] flex flex-col justify-start overflow-hidden">
-                <h2 class="text-sm sm:text-[15px] font-semibold text-white leading-snug line-clamp-2 text-center" title="${escapeHtml(item.name)}">
+                <h2 class="text-sm sm:text-[15px] font-semibold text-white leading-snug line-clamp-2 text-center group-hover:text-primary transition-colors" title="${escapeHtml(item.name)}">
                   ${escapeHtml(cardTitle)}
                 </h2>
                 ${destaqueHtml}
