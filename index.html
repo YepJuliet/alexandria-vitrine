@@ -185,7 +185,8 @@
       const bracketMatch = rawName.match(/^\[([^\]]+)\]\s*(.*)$/);
       const projectName = bracketMatch ? bracketMatch[1].trim() : rawName;
       const stageName = (item.tipoEtapa || (bracketMatch && bracketMatch[2]) || rawName).trim();
-      return { projectName, stageName };
+      const cleanStageTitle = (bracketMatch && bracketMatch[2] ? bracketMatch[2] : rawName).trim();
+      return { projectName, stageName, cleanStageTitle };
     }
 
     function renderSkeletons() {
@@ -325,7 +326,8 @@
         const href = item.deliveryUrl || item.attachmentUrl || '';
         const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? 'Abrir Arquivo' : 'Link pendente');
         const isPrimaryBtn = Boolean(item.deliveryUrl);
-        const { projectName, stageName } = parseProjectAndStage(item);
+        const { projectName, stageName, cleanStageTitle } = parseProjectAndStage(item);
+        const cardTitle = item.coverUrl ? item.name : cleanStageTitle;
 
         const coverHtml = item.coverUrl
           ? `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />`
@@ -404,7 +406,7 @@
             <div class="flex-1 p-4 flex flex-col justify-between gap-4">
               <div>
                 <h2 class="text-sm sm:text-[15px] font-semibold text-white leading-snug line-clamp-2" title="${escapeHtml(item.name)}">
-                  ${escapeHtml(item.name)}
+                  ${escapeHtml(cardTitle)}
                 </h2>
                 ${destaqueHtml}
               </div>
