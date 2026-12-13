@@ -368,11 +368,10 @@
              </span>`
           : '';
 
-        const destaqueHtml = item.destaque
-          ? `<div class="mt-2.5 px-3 py-2 rounded-md bg-black/60 border-l-2 border-ejGold text-xs text-gray-200 leading-relaxed" title="${escapeHtml(item.destaque)}">
-               <span class="block text-[10px] font-semibold uppercase tracking-wider text-ejGold mb-0.5">Destaque</span>
-               <p class="line-clamp-3">“${escapeHtml(item.destaque)}”</p>
-             </div>`
+       const destaqueHtml = item.destaque
+          ? `<p class="mt-2 text-xs text-gray-300 leading-relaxed line-clamp-2" title="${escapeHtml(item.destaque)}">
+               <span class="text-muted font-medium">Destaque:</span> “${escapeHtml(item.destaque)}”
+             </p>`
           : '';
 
         const actionBtn = href
