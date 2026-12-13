@@ -245,6 +245,11 @@
         .replace(/'/g, '&#039;');
     }
 
+    function isManualOrOldProposal(item) {
+      const groupTitle = String(item.groupTitle || '').toLowerCase();
+      return groupTitle.includes('manuais') || groupTitle.includes('propostas antigas');
+    }
+
     function parseProjectAndStage(item) {
       const rawName = String(item.name || '').trim();
       const bracketMatch = rawName.match(/^\[([^\]]+)\]\s*(.*)$/);
@@ -256,6 +261,9 @@
 
     function buildCoverHtml(item, isModal = false) {
       const { projectName, stageName } = parseProjectAndStage(item);
+      const isArchiveGroup = isManualOrOldProposal(item);
+      const coverSubline = isArchiveGroup ? projectName : `PROJETO ${projectName}`;
+
       if (item.coverUrl) {
         return `<img src="${escapeHtml(item.coverUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover ${isModal ? '' : 'group-hover:scale-[1.02] transition-transform duration-300'}" />`;
       }
@@ -282,7 +290,7 @@
             </span>
             <div class="${isModal ? 'w-28 sm:w-32 h-[3px] my-1.5 sm:my-2' : 'w-24 h-[2.5px] my-1.5'} rounded-full bg-ejGold"></div>
             <span class="font-heading ${isModal ? 'text-xs sm:text-sm' : 'text-[11px]'} font-bold uppercase tracking-wider text-ejGold line-clamp-1">
-              PROJETO ${escapeHtml(projectName)}
+              ${escapeHtml(coverSubline)}
             </span>
           </div>
 
@@ -405,6 +413,7 @@
 
       const { projectName, cleanStageTitle } = parseProjectAndStage(item);
       const modalTitle = item.coverUrl ? item.name : cleanStageTitle;
+      const isArchiveGroup = isManualOrOldProposal(item);
 
       document.getElementById('modal-cover').innerHTML = buildCoverHtml(item, true);
       document.getElementById('modal-group').textContent = item.groupTitle || 'Excelência';
@@ -419,7 +428,13 @@
 
       document.getElementById('modal-title').textContent = modalTitle;
       const subtitleEl = document.getElementById('modal-subtitle');
-      subtitleEl.textContent = projectName && projectName !== modalTitle ? `Projeto: ${projectName}` : '';
+      if (!isArchiveGroup && projectName && projectName !== modalTitle) {
+        subtitleEl.textContent = `Projeto: ${projectName}`;
+        subtitleEl.classList.remove('hidden');
+      } else {
+        subtitleEl.textContent = '';
+        subtitleEl.classList.add('hidden');
+      }
 
       const destaqueBox = document.getElementById('modal-destaque-box');
       if (item.destaque) {
