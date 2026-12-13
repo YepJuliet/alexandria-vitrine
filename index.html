@@ -403,26 +403,26 @@
               ${tagBadge}
             </div>
 
-            <div class="flex-1 p-4 flex flex-col justify-between gap-4">
-              <div>
+            <div class="flex-1 p-4 flex flex-col">
+              <div class="${item.destaque ? 'min-h-[82px]' : 'min-h-[42px]'} flex flex-col justify-center">
                 <h2 class="text-sm sm:text-[15px] font-semibold text-white leading-snug line-clamp-2 text-center" title="${escapeHtml(item.name)}">
                   ${escapeHtml(cardTitle)}
                 </h2>
                 ${destaqueHtml}
               </div>
 
-              <div class="space-y-2.5 pt-2.5 border-t border-borderSubtle/80">
-                <div class="flex items-center flex-wrap gap-2">
-                  <span class="text-xs text-muted w-20 shrink-0">Consultoria:</span>
+              <div class="mt-3 pt-3 border-t border-borderSubtle/80 space-y-2.5 mb-4">
+                <div class="flex items-start gap-2 min-h-[26px]">
+                  <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Consultoria:</span>
                   <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false)}</div>
                 </div>
-                <div class="flex items-center flex-wrap gap-2">
-                  <span class="text-xs text-muted w-20 shrink-0">Gerente:</span>
+                <div class="flex items-start gap-2 min-h-[26px]">
+                  <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Gerente:</span>
                   <div class="flex-1 min-w-0">${renderPeopleList(item.gerentes, true)}</div>
                 </div>
               </div>
 
-              <div class="pt-1">
+              <div class="mt-auto">
                 ${actionBtn}
               </div>
             </div>
