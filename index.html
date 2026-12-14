@@ -236,6 +236,15 @@
         .join('') || 'AL';
     }
 
+    function formatShortName(fullName) {
+      const raw = String(fullName || '').trim();
+      if (!raw) return '';
+      if (raw.includes('@')) return raw.split('@')[0];
+      const parts = raw.split(/\s+/).filter(Boolean);
+      if (parts.length <= 1) return parts[0] || '';
+      return `${parts[0]} ${parts[parts.length - 1]}`;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -385,7 +394,7 @@
       return found ? (found.items || []) : [];
     }
 
-    function renderPeopleList(people, showFullName, maxVisible = 99) {
+    function renderPeopleList(people, showFullName, maxVisible = 99, singleLine = false) {
       if (!people || people.length === 0) {
         return `<span class="text-xs text-muted">Não definido</span>`;
       }
@@ -393,20 +402,20 @@
       const hiddenCount = people.length - visible.length;
 
       return `
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex ${singleLine ? 'flex-nowrap overflow-hidden' : 'flex-wrap'} items-center gap-1.5">
           ${visible.map(p => {
-            const displayName = showFullName ? p.name : (p.name || '').split(' ')[0];
+            const displayName = showFullName ? p.name : formatShortName(p.name);
             const avatar = p.photo_thumb
-              ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle" />`
-              : `<span class="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold inline-flex items-center justify-center border border-primary/30">${escapeHtml(getInitials(p.name))}</span>`;
+              ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle shrink-0" />`
+              : `<span class="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold inline-flex items-center justify-center border border-primary/30 shrink-0">${escapeHtml(getInitials(p.name))}</span>`;
             return `
-              <span class="inline-flex items-center gap-1.5 bg-black/80 border border-borderSubtle rounded-full pl-0.5 pr-2 py-0.5 text-xs text-gray-200" title="${escapeHtml(p.name)}">
+              <span class="inline-flex items-center gap-1.5 bg-black/80 border border-borderSubtle rounded-full pl-0.5 pr-2 py-0.5 text-xs text-gray-200 ${singleLine ? 'min-w-0' : ''}" title="${escapeHtml(p.name)}">
                 ${avatar}
-                <span>${escapeHtml(displayName)}</span>
+                <span class="${singleLine ? 'truncate' : ''}">${escapeHtml(displayName)}</span>
               </span>
             `;
           }).join('')}
-          ${hiddenCount > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/80 border border-borderSubtle text-muted">+${hiddenCount}</span>` : ''}
+          ${hiddenCount > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/80 border border-borderSubtle text-muted shrink-0">+${hiddenCount}</span>` : ''}
         </div>
       `;
     }
@@ -620,13 +629,13 @@
               </div>
 
               <div class="mt-2.5 pt-2.5 border-t border-borderSubtle/80 space-y-2 mb-3.5">
-                <div class="flex items-start gap-2 min-h-[26px]">
-                  <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Consultoria:</span>
-                  <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false, 3)}</div>
+                <div class="flex items-center gap-2 h-[26px]">
+                  <span class="text-xs text-muted w-20 shrink-0">Consultoria:</span>
+                  <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false, 2, true)}</div>
                 </div>
-                <div class="flex items-start gap-2 min-h-[26px]">
-                  <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Gerente:</span>
-                  <div class="flex-1 min-w-0">${renderPeopleList(item.gerentes, true)}</div>
+                <div class="flex items-center gap-2 h-[26px]">
+                  <span class="text-xs text-muted w-20 shrink-0">Gerente:</span>
+                  <div class="flex-1 min-w-0">${renderPeopleList(item.gerentes, false, 2, true)}</div>
                 </div>
               </div>
 
