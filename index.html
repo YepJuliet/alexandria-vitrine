@@ -226,6 +226,12 @@
     let allGroups = [];
     let activeGroupId = 'ALL';
 
+    const CUSTOM_SHORT_NAMES = {
+      'giovana alagia vaz leandro': 'Giovana Alagia',
+      'maria clara buffone': 'Clara Buffone',
+      'matheus pereira': 'El Capitan',
+    };
+
     function getInitials(text) {
       const clean = String(text || '').replace(/\[[^\]]*\]/g, '').trim() || String(text || '');
       return clean
@@ -239,6 +245,8 @@
     function formatShortName(fullName) {
       const raw = String(fullName || '').trim();
       if (!raw) return '';
+      const custom = CUSTOM_SHORT_NAMES[raw.toLowerCase()];
+      if (custom) return custom;
       if (raw.includes('@')) return raw.split('@')[0];
       const parts = raw.split(/\s+/).filter(Boolean);
       if (parts.length <= 1) return parts[0] || '';
