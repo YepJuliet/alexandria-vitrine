@@ -385,13 +385,16 @@
       return found ? (found.items || []) : [];
     }
 
-    function renderPeopleList(people, showFullName) {
+    function renderPeopleList(people, showFullName, maxVisible = 99) {
       if (!people || people.length === 0) {
         return `<span class="text-xs text-muted">Não definido</span>`;
       }
+      const visible = people.slice(0, maxVisible);
+      const hiddenCount = people.length - visible.length;
+
       return `
         <div class="flex flex-wrap items-center gap-1.5">
-          ${people.map(p => {
+          ${visible.map(p => {
             const displayName = showFullName ? p.name : (p.name || '').split(' ')[0];
             const avatar = p.photo_thumb
               ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle" />`
@@ -403,6 +406,7 @@
               </span>
             `;
           }).join('')}
+          ${hiddenCount > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/80 border border-borderSubtle text-muted">+${hiddenCount}</span>` : ''}
         </div>
       `;
     }
@@ -618,7 +622,7 @@
               <div class="mt-2.5 pt-2.5 border-t border-borderSubtle/80 space-y-2 mb-3.5">
                 <div class="flex items-start gap-2 min-h-[26px]">
                   <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Consultoria:</span>
-                  <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false)}</div>
+                  <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false, 3)}</div>
                 </div>
                 <div class="flex items-start gap-2 min-h-[26px]">
                   <span class="text-xs text-muted w-20 shrink-0 pt-0.5">Gerente:</span>
