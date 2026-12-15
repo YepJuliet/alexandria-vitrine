@@ -413,12 +413,14 @@
       return `
         <div class="flex ${singleLine ? 'flex-nowrap overflow-hidden' : 'flex-wrap'} items-center gap-1.5">
           ${visible.map(p => {
-            const displayName = showFullName ? p.name : formatShortName(p.name);
+            const rawName = String(p.name || '').trim();
+            const customName = CUSTOM_SHORT_NAMES[rawName.toLowerCase()];
+            const displayName = customName || (showFullName ? rawName : formatShortName(rawName));
             const avatar = p.photo_thumb
-              ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle shrink-0" />`
-              : `<span class="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold inline-flex items-center justify-center border border-primary/30 shrink-0">${escapeHtml(getInitials(p.name))}</span>`;
+              ? `<img src="${escapeHtml(p.photo_thumb)}" alt="${escapeHtml(displayName)}" class="w-5 h-5 rounded-full object-cover border border-borderSubtle shrink-0" />`
+              : `<span class="w-5 h-5 rounded-full bg-primary/20 text-primary text-[10px] font-bold inline-flex items-center justify-center border border-primary/30 shrink-0">${escapeHtml(getInitials(displayName))}</span>`;
             return `
-              <span class="inline-flex items-center gap-1.5 bg-black/80 border border-borderSubtle rounded-full pl-0.5 pr-2 py-0.5 text-xs text-gray-200 ${singleLine ? 'min-w-0' : ''}" title="${escapeHtml(p.name)}">
+              <span class="inline-flex items-center gap-1.5 bg-black/80 border border-borderSubtle rounded-full pl-0.5 pr-2 py-0.5 text-xs text-gray-200 ${singleLine ? 'min-w-0' : ''}" title="${escapeHtml(displayName)}">
                 ${avatar}
                 <span class="${singleLine ? 'truncate' : ''}">${escapeHtml(displayName)}</span>
               </span>
