@@ -125,13 +125,23 @@
         />
       </div>
 
-      <div class="sm:w-72">
+      <div class="sm:w-64">
         <select
           id="stage-filter"
-          onchange="renderCards()"
+          onchange="onStageFilterChange()"
           class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-primary transition-colors cursor-pointer"
         >
           <option value="">Todas as etapas</option>
+        </select>
+      </div>
+
+      <div id="role-filter-wrapper" class="hidden sm:w-64">
+        <select
+          id="role-filter"
+          onchange="renderCards()"
+          class="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-primary transition-colors cursor-pointer"
+        >
+          <option value="">Todos os cargos táticos</option>
         </select>
       </div>
     </div>
@@ -234,6 +244,44 @@
       'gisy.ccb@gmail.com': 'Gisele Santana', 
       'antonionascimento@empresajr.org': 'Antônio Nascimento',
     };
+
+    const TACTICAL_ROLES = [
+      { label: 'Head de Projetos', keywords: ['head de projetos'] },
+      { label: 'Gerente de Projetos', keywords: ['gerente de projetos', 'gerente de projeto'] },
+      { label: 'Customer Experience', keywords: ['customer experience', 'cx'] },
+      { label: 'Gerente de Desenvolvimento', keywords: ['gerente de desenvolvimento', 'desenvolvimento'] },
+      { label: 'Gerente de Produtos', keywords: ['gerente de produtos', 'gerente de produto'] },
+      { label: 'Gerente Financeiro', keywords: ['gerente financeiro', 'financeiro'] },
+      { label: 'Gerente de Captação', keywords: ['gerente de captacao', 'captacao'] },
+      { label: 'Gerente de Conexões', keywords: ['gerente de conexoes', 'conexoes'] },
+      { label: 'Gerente de Marketing de Conteúdo', keywords: ['marketing de conteudo', 'mkt de conteudo'] },
+      { label: 'Gerente de Marketing Estratégico', keywords: ['marketing estrategico', 'mkt estrategico'] },
+      { label: 'Gerente de Performance', keywords: ['gerente de performance', 'performance'] },
+      { label: 'Gerente de Eventos', keywords: ['gerente de eventos', 'eventos'] },
+      { label: 'Gerente de Relacionamentos', keywords: ['gerente de relacionamentos', 'gerente de relacionamento', 'relacionamentos'] },
+      { label: 'Gerente Comercial', keywords: ['gerente comercial', 'comercial'] },
+    ];
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function matchesTacticalRole(item, roleLabel) {
+      if (!roleLabel) return true;
+      const roleDef = TACTICAL_ROLES.find(r => r.label === roleLabel);
+      if (!roleDef) return true;
+      const searchable = normalizeText(`${item.name || ''} ${item.destaque || ''}`);
+      return roleDef.keywords.some(kw => {
+        if (kw === 'cx') {
+          return /\bcx\b/.test(searchable);
+        }
+        return searchable.includes(kw);
+      });
+    }
 
     function getInitials(text) {
       const clean = String(text || '').replace(/\[[^\]]*\]/g, '').trim() || String(text || '');
@@ -392,12 +440,49 @@
         stages.map(s => `<option value="${escapeHtml(s)}" ${s === currentVal ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
     }
 
+    function populateRoleFilter(items) {
+      const select = document.getElementById('role-filter');
+      const currentVal = select.value;
+
+      const availableRoles = TACTICAL_ROLES.map(role => {
+        const count = items.filter(i => matchesTacticalRole(i, role.label)).length;
+        return { label: role.label, count };
+      });
+
+      select.innerHTML = `<option value="">Todos os cargos táticos (${TACTICAL_ROLES.length})</option>` +
+        availableRoles.map(r => `<option value="${escapeHtml(r.label)}" ${r.label === currentVal ? 'selected' : ''}>${escapeHtml(r.label)} (${r.count})</option>`).join('');
+    }
+
+    function updateRoleFilterVisibility() {
+      const wrapper = document.getElementById('role-filter-wrapper');
+      const roleSelect = document.getElementById('role-filter');
+      const stageVal = document.getElementById('stage-filter').value;
+      const activeGroup = allGroups.find(g => g.id === activeGroupId);
+      const isArchiveTab = activeGroup && isManualOrOldProposal({ groupTitle: activeGroup.title });
+      const isPdlStage = String(stageVal || '').trim().toLowerCase() === 'pdl - propostas antigas';
+
+      if (isArchiveTab || isPdlStage) {
+        populateRoleFilter(getGroupItems());
+        wrapper.classList.remove('hidden');
+      } else {
+        wrapper.classList.add('hidden');
+        roleSelect.value = '';
+      }
+    }
+
+    function onStageFilterChange() {
+      updateRoleFilterVisibility();
+      renderCards();
+    }
+
     function selectGroup(groupId) {
       activeGroupId = groupId;
       document.getElementById('stage-filter').value = '';
+      document.getElementById('role-filter').value = '';
       renderTabs();
       const groupItems = getGroupItems();
       populateStageFilter(groupItems);
+      updateRoleFilterVisibility();
       renderCards();
     }
 
@@ -564,6 +649,7 @@
     function renderCards() {
       const search = document.getElementById('search-input').value.trim().toLowerCase();
       const stage = document.getElementById('stage-filter').value;
+      const role = document.getElementById('role-filter').value;
       const grid = document.getElementById('cards-grid');
       const empty = document.getElementById('empty-state');
 
@@ -571,6 +657,10 @@
 
       if (stage) {
         items = items.filter(i => i.tipoEtapa === stage);
+      }
+
+      if (role) {
+        items = items.filter(i => matchesTacticalRole(i, role));
       }
 
       if (search) {
@@ -715,6 +805,7 @@
         allGroups = data.groups || [];
         renderTabs();
         populateStageFilter(getGroupItems());
+        updateRoleFilterVisibility();
         renderCards();
 
         const now = new Date();
