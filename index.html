@@ -203,10 +203,10 @@
           <!-- Equipe -->
           <div class="space-y-3 pt-3 border-t border-borderSubtle/80">
             <div class="flex items-start gap-2.5 sm:gap-3">
-              <span class="text-xs text-muted w-20 sm:w-24 shrink-0 pt-1">Consultoria:</span>
+              <span id="modal-consultores-label" class="text-xs text-muted w-20 sm:w-24 shrink-0 pt-1">Consultoria:</span>
               <div id="modal-consultores" class="flex-1 min-w-0"></div>
             </div>
-            <div class="flex items-start gap-2.5 sm:gap-3">
+            <div id="modal-gerentes-row" class="flex items-start gap-2.5 sm:gap-3">
               <span class="text-xs text-muted w-20 sm:w-24 shrink-0 pt-1">Gerente:</span>
               <div id="modal-gerentes" class="flex-1 min-w-0"></div>
             </div>
@@ -231,7 +231,6 @@
       'maria clara buffone': 'Clara Buffone',
       'matheus pereira': 'El Capitan',
       'mpsmatheuspereira@gmail.com': 'El Capitan',
-      'gisy.ccb@gmail.com': 'Gisele Santana',
     };
 
     function getInitials(text) {
@@ -267,6 +266,10 @@
     function isManualOrOldProposal(item) {
       const groupTitle = String(item.groupTitle || '').toLowerCase();
       return groupTitle.includes('manuais') || groupTitle.includes('propostas antigas');
+    }
+
+    function isOldPdlProposal(item) {
+      return String(item.tipoEtapa || '').trim().toLowerCase() === 'pdl - propostas antigas';
     }
 
     function parseProjectAndStage(item) {
@@ -439,6 +442,7 @@
       const { projectName, cleanStageTitle } = parseProjectAndStage(item);
       const modalTitle = item.coverUrl ? item.name : cleanStageTitle;
       const isArchiveGroup = isManualOrOldProposal(item);
+      const isOldPdl = isOldPdlProposal(item);
 
       document.getElementById('modal-cover').innerHTML = buildCoverHtml(item, true);
       document.getElementById('modal-group').textContent = item.groupTitle || 'Excelência';
@@ -469,8 +473,16 @@
         destaqueBox.classList.add('hidden');
       }
 
+      document.getElementById('modal-consultores-label').textContent = isOldPdl ? 'Autor:' : 'Consultoria:';
       document.getElementById('modal-consultores').innerHTML = renderPeopleList(item.consultores, true);
-      document.getElementById('modal-gerentes').innerHTML = renderPeopleList(item.gerentes, true);
+
+      const gerentesRow = document.getElementById('modal-gerentes-row');
+      if (isOldPdl) {
+        gerentesRow.classList.add('hidden');
+      } else {
+        gerentesRow.classList.remove('hidden');
+        document.getElementById('modal-gerentes').innerHTML = renderPeopleList(item.gerentes, true);
+      }
 
       const href = item.deliveryUrl || item.attachmentUrl || '';
       const btnLabel = item.deliveryUrl ? 'Abrir Entrega' : (item.attachmentUrl ? `Abrir ${item.attachmentName || 'Arquivo'}` : 'Link pendente');
@@ -583,6 +595,8 @@
         const isPrimaryBtn = Boolean(item.deliveryUrl);
         const { cleanStageTitle } = parseProjectAndStage(item);
         const cardTitle = item.coverUrl ? item.name : cleanStageTitle;
+        const isOldPdl = isOldPdlProposal(item);
+        const primaryRoleLabel = isOldPdl ? 'Autor:' : 'Consultoria:';
 
         const tagBadge = (item.coverUrl && item.tipoEtapa)
           ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/90 text-white border border-borderSubtle backdrop-blur-sm shadow-sm">
@@ -595,6 +609,13 @@
                “${escapeHtml(item.destaque)}”
              </p>`
           : '';
+
+        const managerRowHtml = isOldPdl
+          ? ''
+          : `<div class="flex items-center gap-2 h-[26px]">
+               <span class="text-xs text-muted w-20 shrink-0">Gerente:</span>
+               <div class="flex-1 min-w-0">${renderPeopleList(item.gerentes, false, 2, true)}</div>
+             </div>`;
 
         const actionBtn = href
           ? `<a
@@ -642,13 +663,10 @@
 
               <div class="mt-2.5 pt-2.5 border-t border-borderSubtle/80 space-y-2 mb-3.5">
                 <div class="flex items-center gap-2 h-[26px]">
-                  <span class="text-xs text-muted w-20 shrink-0">Consultoria:</span>
+                  <span class="text-xs text-muted w-20 shrink-0">${primaryRoleLabel}</span>
                   <div class="flex-1 min-w-0">${renderPeopleList(item.consultores, false, 2, true)}</div>
                 </div>
-                <div class="flex items-center gap-2 h-[26px]">
-                  <span class="text-xs text-muted w-20 shrink-0">Gerente:</span>
-                  <div class="flex-1 min-w-0">${renderPeopleList(item.gerentes, false, 2, true)}</div>
-                </div>
+                ${managerRowHtml}
               </div>
 
               <div class="mt-auto">
